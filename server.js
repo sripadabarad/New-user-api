@@ -2,8 +2,6 @@ const dotenv = require("dotenv");
 const app = require("./app.js");
 const conectDb = require("./config/conection.js");
 
-
-
 dotenv.config();
 conectDb();
 
