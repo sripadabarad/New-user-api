@@ -22,7 +22,7 @@ userSchema.pre("save",async function(next) {
 });
 
 //compare password method
-userSchema.methods.comparePassword = async function (userEnterPassword) {
+userSchema.methods.comparePassword = async function(userEnterPassword) {
     return await bcrypt.compare(userEnterPassword,this.password);
 }
 
