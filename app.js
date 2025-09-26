@@ -1,10 +1,13 @@
 const bodyParser = require("body-parser");
 const express = require("express");
 const app = express();
+const userRoute = require("./routes/userRoutes.js");
 const noteRoute = require("./routes/noteRoute");
 
 app.use(bodyParser.json())
 
+
+app.use("/api/auth" ,userRoute)
 
 app.use("/note" , noteRoute);
 

@@ -41,7 +41,7 @@ const register = async(req,res)=>{
         await user.save();
 
         // refreshtoen saved in cookie with hashed
-        res.cookie("refreshtoken",refreshToken,{
+        res.cookie("refreshToken",refreshToken,{
             httpOnly:true,
             secure:process.env.NODE_ENV == "production",
             sameSite:"Strict",
@@ -52,7 +52,7 @@ const register = async(req,res)=>{
         res.status(201).json({
             success:true,
             message:"user registerd succesfully",
-            data:{
+            userData:{
                 id:user._id,
                 name:user.name,
                 email:user.email,
@@ -71,4 +71,75 @@ const register = async(req,res)=>{
     }
 };
 
-module.exports = register;
+
+// login 
+
+const login = async (req,res)=>{
+    try {
+        const {email,password} = req.body;
+
+        // validation
+
+        if(!email || !password){
+            return res.status(400).json({
+                success:false,
+                message:"all fields are required"
+            });
+        }
+
+        const user = await User.findOne({email}).select("+password");
+        if(!user){
+            return res.status(404).json({
+                success:false,
+                message:"user Not found or envalid email id"
+            })
+        }
+        // comare the hashed password from the DB  it automatically compare with the haes psssword which is stored in database
+        const isMatch = await user.comparePassword(password);
+        if(!isMatch){
+            return res.status(400).json({
+                success:false,
+                message:"password is not correct"
+            })
+        }
+
+        //token generate
+
+        const accessToken = generateAccessToken(user);
+        const refreshToken = generateRefreshToken(user);
+
+        //hashed the refreshtoken and saved into the data base
+        user.refreshToken = await bcrypt.hash(refreshToken,10);
+        await user.save();
+
+        // and also saved the hased refreshtoken in the cookies 
+
+        res.cookie("refreshToken", refreshToken ,{
+            httpOnly:true,
+            secure:process.env.NODE_ENV == "production",
+            sameSite:"Strict",
+            maxAge:7 * 24 * 60 * 60 * 1000
+        });
+
+        //responce to the fronted
+        console.log(user);
+        res.status(200).json({
+            success:"true",
+            message:"user login successfully",
+            userData:{
+                user:user._id,
+                email:user.email,
+                name:user.name,
+                role:user.role
+            },
+            accessToken:accessToken
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success:false,
+            message:"user login failed",
+            error:error.message
+        });
+    }
+}
+module.exports = {register ,login };
