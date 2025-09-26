@@ -77,7 +77,7 @@ const getNote = async (req,res)=>{
 
 const update = async (req,res) =>{
     try {
-        const update = await Note.findByIdAndUpdate(req.params.id,req.body,{new:true});
+        const update = await Note.findByIdAndUpdate(req.params.id,req.body,{new:true , runValidators: true});
         if(!update){
             return res.status(404).json({
                 success:false,

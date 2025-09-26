@@ -6,7 +6,7 @@ const {create,getNotes,getNote,update,deleteNote} = require("../controller/Note"
 router.post("/" , create);
 router.get("/" , getNotes);
 router.get("/:id" , getNote);
-router.put("/:id" , update);
+router.patch("/:id" , update);
 router.delete("/:id" ,deleteNote);
 
 
