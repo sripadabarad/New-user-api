@@ -142,4 +142,32 @@ const login = async (req,res)=>{
         });
     }
 }
+
+const logout = async (req,res)=>{
+    try {
+        const refreshToken = req.cookies.refreshToken;
+        if(!refreshToken){
+            return res.status(400).json({
+                success:false,
+                message:"Token not provided"
+            });
+        }
+
+        //verify the refreshToken
+
+        let decoded;
+            jwt.verify(refreshToken, process.env.REFRESH_SECRET_TOKEN);
+
+            const user = await User.findOne({email})
+        
+
+        
+    } catch (error) {
+         return res.status(500).json({
+            success:false,
+            message:"user logout failed",
+            error:error.message
+        });
+    }
+}
 module.exports = {register ,login };
