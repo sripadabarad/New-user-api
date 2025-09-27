@@ -1,5 +1,6 @@
 const User = require("../models/Auth.js");
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 const {generateAccessToken,generateRefreshToken} = require("../util/token.js");
 
 
@@ -70,7 +71,6 @@ const register = async(req,res)=>{
         });
     }
 };
-
 
 // login 
 
@@ -143,8 +143,14 @@ const login = async (req,res)=>{
     }
 }
 
+// logout
+
 const logout = async (req,res)=>{
+
     try {
+
+        // get the refreshToken from the cookie
+
         const refreshToken = req.cookies.refreshToken;
         if(!refreshToken){
             return res.status(400).json({
@@ -156,12 +162,60 @@ const logout = async (req,res)=>{
         //verify the refreshToken
 
         let decoded;
-            jwt.verify(refreshToken, process.env.REFRESH_SECRET_TOKEN);
+        try{
+            decoded =  jwt.verify(refreshToken, process.env.REFRESH_SECRET_TOKEN);
+        }catch(error){
+            return res.status(401).json({
+                success:false,
+                message:"token is not valid or expire"
+            });
+        }
 
-            const user = await User.findOne({email})
-        
+        // find user from DB
 
-        
+            const user = await User.findById(decoded.id);
+            if(!user || !user.refreshToken){
+                return res.status(401).json({
+                    success:false,
+                    message:"user not found or no refreshToken found"
+                })
+            };
+
+            //compare hashed refreshtoken 
+
+            const isValid = await bcrypt.compare(refreshToken , user.refreshToken);
+            if(!isValid){
+                return res.status(400).json({
+                    success:false,
+                    message:"Invalid refresh token "
+                })
+            }
+
+            // Null the refreshToken from the dataBase 
+
+            user.refreshToken = null;
+            await user.save();
+
+            // also celar the resfreshToken from the Database
+
+            res.clearCookie("refreshToken",{
+                httpOnly:true,
+                secure:process.env.NODE_ENV == "production",
+                sameSite:"Strict",
+            });
+
+            // response to the server
+
+            res.status(200).json({
+                success:true,
+                message:"user logout successfully",
+                userData:{
+                    id:user._id,
+                    name:user.name,
+                    email:user.email
+                }
+            });
+
     } catch (error) {
          return res.status(500).json({
             success:false,
@@ -170,4 +224,81 @@ const logout = async (req,res)=>{
         });
     }
 }
-module.exports = {register ,login };
+// refreshtoken
+
+const refresh_Token = async (req,res)=>{
+        try {
+            // get the refreshToken from the cookies
+
+            const token = req.cookies.refreshToken;
+            if(!token){
+                return res.status(401).json({
+                    success:false,
+                    message:"No token provided"
+                });
+            }
+
+            // verify the refreshtoken
+
+            let decoded;
+            try{
+                decoded = jwt.verify(token,process.env.REFRESH_SECRET_TOKEN);
+            }catch(error){
+                return res.status(401).json({
+                    success:false,
+                    message:"Invalid refreshToken or expire"
+                });
+            }
+
+            // find user refreshtoken from the Database
+
+            const user = await User.findById(decoded.id);
+            if(!user || !user.refreshToken){
+                return res.status(401).json({
+                    success:false,
+                    message:"user not found or No refreshToken found"
+                });
+            }
+
+            //compare the hashed refreshToken
+
+            const isValid = await bcrypt.compare(token,user.refreshToken);
+            if(!isValid){
+                return res.status(401).json({
+                    success:false,
+                    message:"invalid refresh Token "
+                });
+            };
+
+            // generate new accesstoken or new refreshToken 
+            const newAccessToken = generateAccessToken(user);
+            const newRefreshToken = generateRefreshToken(user);
+
+            // save the new hashed refreshtoken in the database
+            user.refreshToken = await bcrypt.hash(newRefreshToken,10);
+            await user.save();
+
+            //save the plain refreshtoken in the cookies
+            res.cookie("refreshToken",newRefreshToken,{
+                httpOnly:true,
+                secure:process.env.NODE_ENV == "production",
+                sameSite:"Strict",
+                maxAge: 7 * 24 * 60 * 60 * 1000
+            });
+
+            //response to the client
+            res.status(200).json({
+                success:true,
+                message:"New access token gererated",
+                accessToken:newAccessToken
+            });
+        } catch (error) {
+            res.status(500).json({
+                success:false,
+                message:"failed to generate new access token",
+                error:error.message
+            });
+        }
+}
+
+module.exports = {register ,login ,logout,refresh_Token};
