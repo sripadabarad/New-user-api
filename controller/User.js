@@ -301,4 +301,124 @@ const refresh_Token = async (req,res)=>{
         }
 }
 
-module.exports = {register ,login ,logout,refresh_Token};
+
+const changePassword = async (req,res)=>{
+    try {
+        //need to find the user by id so we need jwt id
+        const userId = req.user.id ;
+        const {oldPassword , newPassword , confirmPassword} = req.body;
+
+        //now validate 
+
+        if(!oldPassword || ! newPassword || ! confirmPassword){
+            return res.status(400).json({
+                success:false,
+                message:"old , new or confirm password fileds are required"
+            });
+        }
+
+        // now we have to check the both new and confirm password should be the same
+
+        if(newPassword !== confirmPassword){
+            return res.status(404).json({
+                success:false,
+                message:"newpassword and confirmpassword do not match"
+            });
+        }
+
+        // now find the user to check the old password 
+
+        const user = await User.findById(userId).select("+password");
+        if(!user){
+            return res.status(404).json({
+                success:false,
+                messsage:"user not found"
+            });
+        }
+        
+        // now we will compare our old password which is the user give is it match with the hased db password or not 
+        const isValid = await bcrypt.compare(oldPassword,user.password);
+        if(!isValid){
+            return res.status(400).json({
+                success:false,
+                message:"oldpassword is not correct"
+            });
+        }
+
+        // Now compare the check the oldpassword wtih the newpassword
+        if(oldPassword === newPassword){
+            return res.status(400).json({
+                success:false,
+                message:"oldpassword and newpassword can not be the same "
+            });
+        } 
+
+    // password is already hashed by the pre save hook
+
+        user.password = newPassword ;
+        user.refreshToken = null;  // we null the refreshtoken from the data 
+        await user.save();
+
+        //response to the client
+        res.status(200).json({
+            success:true,
+            message:"password change successfully"
+        });
+    } catch (error) {
+        res.status(500).json({
+                success:false,
+                message:"user password change failed",
+                error:error.message
+            });
+    }
+
+};
+
+const forgotPassword = async (req,res) =>{
+        try{
+            const {email} = req.body;
+            //validation is imortant
+
+            if(!email){
+                return res.status(400).json({
+                    success:false,
+                    message:"email is required"
+                });
+            }
+
+            //find the user from database
+            const user = await User.findOne({email});
+            if(!user){
+                return res.status(404).json({
+                    success:false,
+                    message:"user not found"
+                });
+            }
+
+            const resetToken = user.generateResetToken();   // plian token from the method
+            await user.save({validateBeforeSave:false});     // hesed token save in db
+
+            const resetLink = `${process.env.FRONTED_URL}/api/auth/reset-link/${resetToken}`;
+
+            await sendEmail({
+                email:user.email,
+                subject:"Password reset",
+                message:`reset your password using : ${resetLink}`,
+            });
+
+            res.status(200).json({
+                success:true,
+                message:"password reset link is sent to your email "
+            });
+
+        }catch(error){
+            res.status(500).json({
+                success:false,
+                message:"failed to send reset token",
+                error:error.message
+            });
+        }   
+}
+
+
+module.exports = {register ,login ,logout,refresh_Token , changePassword ,forgotPassword};
