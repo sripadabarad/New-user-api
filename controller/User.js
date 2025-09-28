@@ -1,6 +1,7 @@
 const User = require("../models/Auth.js");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const {generateAccessToken,generateRefreshToken} = require("../util/token.js");
 
 
@@ -418,7 +419,68 @@ const forgotPassword = async (req,res) =>{
                 error:error.message
             });
         }   
-}
+};
+
+const resetPassword = async (req,res) =>{
+    try{
+
+        const {resetToken}= req.params;
+        const {newPassword , confirmPassword} = req.body;
+
+        if(!newPassword || ! confirmPassword){
+            return res.status(400).json({
+                success:false,
+                message:"provide your newpassword and confirmpassword"
+            });
+        };
+
+        if(newPassword !== confirmPassword){
+            return res.status(400).json({
+                success:false,
+                message:"newpassword and confirmpassword do not match"
+            });
+        }
+
+        const hashedToken =  crypto.createHash("sha256").update(resetToken).digest("hex");
+        const user = await user.findOne({
+            resetPasswordToken:hashedToken,
+            resetPasswordExpire:{$gt:Date.now()}
+        }).select("+password");
+
+        if(!user){
+            return res.status(404).json({
+                success:false,
+                message:"token invalid or expire"
+            })
+        };
+
+        const isValid = await bcrypt.compare(oldPassword,user.password);
+        if(isValid){
+            return res.status(400).json({
+                success:false,
+                message:"old password do not match"
+            });
+        }
+
+        user.password = newPassword ;
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpire = undefined ;
+        await user.save();
+
+        res.status(200).json({
+            success:true,
+            message:"password reset successfully"
+        });
+
+    }catch(error){
+        res.status(500).json({
+            success:false,
+            message:"failed to reset the password",
+            error:error.message
+        });
+    }
+
+};
 
 
-module.exports = {register ,login ,logout,refresh_Token , changePassword ,forgotPassword};
+module.exports = {register ,login ,logout,refresh_Token , changePassword ,forgotPassword, resetPassword};
