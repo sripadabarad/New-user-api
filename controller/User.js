@@ -2,6 +2,7 @@ const User = require("../models/Auth.js");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const sendEmail = require("../util/sendMail.js");
 const {generateAccessToken,generateRefreshToken} = require("../util/token.js");
 
 
@@ -123,7 +124,6 @@ const login = async (req,res)=>{
         });
 
         //responce to the fronted
-        console.log(user);
         res.status(200).json({
             success:"true",
             message:"user login successfully",
@@ -399,17 +399,17 @@ const forgotPassword = async (req,res) =>{
             const resetToken = user.generateResetToken();   // plian token from the method
             await user.save({validateBeforeSave:false});     // hesed token save in db
 
-            const resetLink = `${process.env.FRONTED_URL}/api/auth/reset-link/${resetToken}`;
+            const resetLink = `${process.env.FRONTEND_URL}/api/auth/reset-password/${resetToken}`;
 
-            await sendEmail({
-                email:user.email,
-                subject:"Password reset",
-                message:`reset your password using : ${resetLink}`,
-            });
+            await sendEmail(
+                "ronaknahak199@gmail.com",
+                "Password reset",
+                `reset your password using : ${resetLink}`,
+            );
 
             res.status(200).json({
                 success:true,
-                message:"password reset link is sent to your email "
+                message:"password reset link is sent to your email"
             });
 
         }catch(error){
@@ -425,6 +425,7 @@ const resetPassword = async (req,res) =>{
     try{
 
         const {resetToken}= req.params;
+
         const {newPassword , confirmPassword} = req.body;
 
         if(!newPassword || ! confirmPassword){
@@ -437,12 +438,13 @@ const resetPassword = async (req,res) =>{
         if(newPassword !== confirmPassword){
             return res.status(400).json({
                 success:false,
-                message:"newpassword and confirmpassword do not match"
+                message:"newpassword and confirmpassword Should be same"
             });
         }
 
         const hashedToken =  crypto.createHash("sha256").update(resetToken).digest("hex");
-        const user = await user.findOne({
+
+        const user = await User.findOne({
             resetPasswordToken:hashedToken,
             resetPasswordExpire:{$gt:Date.now()}
         }).select("+password");
@@ -454,18 +456,12 @@ const resetPassword = async (req,res) =>{
             })
         };
 
-        const isValid = await bcrypt.compare(oldPassword,user.password);
-        if(isValid){
-            return res.status(400).json({
-                success:false,
-                message:"old password do not match"
-            });
-        }
-
         user.password = newPassword ;
         user.resetPasswordToken = undefined;
         user.resetPasswordExpire = undefined ;
+        user.refreshToken = null;
         await user.save();
+
 
         res.status(200).json({
             success:true,
@@ -479,8 +475,6 @@ const resetPassword = async (req,res) =>{
             error:error.message
         });
     }
-
-};
-
+}; 
 
 module.exports = {register ,login ,logout,refresh_Token , changePassword ,forgotPassword, resetPassword};
