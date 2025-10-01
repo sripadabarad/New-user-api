@@ -401,17 +401,19 @@ const forgotPassword = async (req,res) =>{
 
             const resetLink = `${process.env.FRONTEND_URL}/api/auth/reset-password/${resetToken}`;
 
-            await sendEmail(
-                "ronaknahak199@gmail.com",
+            try {
+                await sendEmail(
+                email,
                 "Password reset",
                 `reset your password using : ${resetLink}`,
             );
-
             res.status(200).json({
                 success:true,
                 message:"password reset link is sent to your email"
             });
-
+            } catch (error) {
+                res.status(500).json({success:false,message:error.message})
+            };
         }catch(error){
             res.status(500).json({
                 success:false,
@@ -478,3 +480,4 @@ const resetPassword = async (req,res) =>{
 }; 
 
 module.exports = {register ,login ,logout,refresh_Token , changePassword ,forgotPassword, resetPassword};
+
