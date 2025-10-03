@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
-const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
+const rolePermission = require("../config/rolePermission.js");
 
 
 const userSchema = new mongoose.Schema({
@@ -12,6 +12,13 @@ const userSchema = new mongoose.Schema({
     password:{type:String,minlength:6,Select:false ,trim:true},
 
     role:{type:String,enum:["user","admin"],default:"user"},
+
+    permission:{
+        type:[String],
+        default:function(){
+            return rolePermission[this.role] || [];
+        }
+    },
 
     // // refresh token for JWT logout / invalidation
     refreshToken:{type:String},
