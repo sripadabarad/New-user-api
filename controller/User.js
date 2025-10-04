@@ -14,12 +14,12 @@ const register = async(req,res)=>{
 
         // validation check
 
-        if(!name || !email || !password){
-            return res.status(400).json({
-                success:false,
-                message:"all fileds are required"
-            });
-        }
+        // if(!name || !email || !password){
+        //     return res.status(400).json({
+        //         success:false,
+        //         message:"all fileds are required"
+        //     });
+        // }
 
         // check user alredy exists or not
 
@@ -82,12 +82,12 @@ const login = async (req,res)=>{
 
         // validation
 
-        if(!email || !password){
-            return res.status(400).json({
-                success:false,
-                message:"all fields are required"
-            });
-        }
+        // if(!email || !password){
+        //     return res.status(400).json({
+        //         success:false,
+        //         message:"all fields are required"
+        //     });
+        // }
 
         const user = await User.findOne({email}).select("+password");
         if(!user){
@@ -125,7 +125,7 @@ const login = async (req,res)=>{
 
         //responce to the fronted
         res.status(200).json({
-            success:"true",
+            success:true,
             message:"user login successfully",
             userData:{
                 user:user._id,
@@ -311,21 +311,21 @@ const changePassword = async (req,res)=>{
 
         //now validate 
 
-        if(!oldPassword || ! newPassword || ! confirmPassword){
-            return res.status(400).json({
-                success:false,
-                message:"old , new or confirm password fileds are required"
-            });
-        }
+        // if(!oldPassword || ! newPassword || ! confirmPassword){
+        //     return res.status(400).json({
+        //         success:false,
+        //         message:"old , new or confirm password fileds are required"
+        //     });
+        // }
 
         // now we have to check the both new and confirm password should be the same
 
-        if(newPassword !== confirmPassword){
-            return res.status(404).json({
-                success:false,
-                message:"newpassword and confirmpassword do not match"
-            });
-        }
+        // if(newPassword !== confirmPassword){
+        //     return res.status(404).json({
+        //         success:false,
+        //         message:"newpassword and confirmpassword do not match"
+        //     });
+        // }
 
         // now find the user to check the old password 
 
@@ -347,12 +347,12 @@ const changePassword = async (req,res)=>{
         }
 
         // Now compare the check the oldpassword wtih the newpassword
-        if(oldPassword === newPassword){
-            return res.status(400).json({
-                success:false,
-                message:"oldpassword and newpassword can not be the same "
-            });
-        } 
+        // if(oldPassword === newPassword){
+        //     return res.status(400).json({
+        //         success:false,
+        //         message:"oldpassword and newpassword can not be the same "
+        //     });
+        // } 
 
     // password is already hashed by the pre save hook
 
@@ -380,12 +380,12 @@ const forgotPassword = async (req,res) =>{
             const {email} = req.body;
             //validation is imortant
 
-            if(!email){
-                return res.status(400).json({
-                    success:false,
-                    message:"email is required"
-                });
-            }
+            // if(!email){
+            //     return res.status(400).json({
+            //         success:false,
+            //         message:"email is required"
+            //     });
+            // }
 
             //find the user from database
             const user = await User.findOne({email});
@@ -430,19 +430,19 @@ const resetPassword = async (req,res) =>{
 
         const {newPassword , confirmPassword} = req.body;
 
-        if(!newPassword || ! confirmPassword){
-            return res.status(400).json({
-                success:false,
-                message:"provide your newpassword and confirmpassword"
-            });
-        };
+        // if(!newPassword || ! confirmPassword){
+        //     return res.status(400).json({
+        //         success:false,
+        //         message:"provide your newpassword and confirmpassword"
+        //     });
+        // };
 
-        if(newPassword !== confirmPassword){
-            return res.status(400).json({
-                success:false,
-                message:"newpassword and confirmpassword Should be same"
-            });
-        }
+        // if(newPassword !== confirmPassword){
+        //     return res.status(400).json({
+        //         success:false,
+        //         message:"newpassword and confirmpassword Should be same"
+        //     });
+        // }
 
         const hashedToken =  crypto.createHash("sha256").update(resetToken).digest("hex");
 

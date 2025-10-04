@@ -1,4 +1,5 @@
 const {body} = require("express-validator");
+const allowedRoles = require("../config/roles");
 
 // registration ka validation
 const registerValidation = [
@@ -29,7 +30,11 @@ const registerValidation = [
             throw new Error("ConfirmPassword and password should be same");
         }
         return true // validation pass
-    })
+    }),
+    body("role")
+    .notEmpty().withMessage("role is required")
+    .isIn(allowedRoles)
+    .withMessage(`Role should be one of : ${allowedRoles.join(", ")}`)
 ];
 
 //login ka validation
@@ -121,4 +126,5 @@ module.exports = {
     loginValidation ,
     changePasswordValidation ,
     forgotPasswordValidation,
-    resetPasswordValidation };
+    resetPasswordValidation 
+};
