@@ -23,7 +23,7 @@ const create = async(req,res)=>{
 
 //Get All Notes
 
-const getNotes = async (req,res)=>{
+const getAllNotes = async (req,res)=>{
     try {
         const getNotes = await Note.find();
         if(!getNotes){
@@ -126,4 +126,4 @@ const deleteNote = async (req,res) => {
 }
 
 
-module.exports = {create,getNotes,getNote,update,deleteNote};
+module.exports = {create,getAllNotes,getNote,update,deleteNote};
